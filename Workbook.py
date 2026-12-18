@@ -526,7 +526,6 @@ anrc = gpd.read_file("data/raw/tl_2024_02_anrc.zip")
 
 LEVELS = ["affiliation", "lang_group", "an_level", "aian_level", "ancsa_region"]
 REGION_CULTURES = {
-    REGION_CULTURES = {
     "Ahtna":          {"Athabascan"},
     "Aleut":          {"Aleut"},
     "Arctic Slope":   {"Inupiaq-Yupik"},
