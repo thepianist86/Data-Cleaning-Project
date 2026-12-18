@@ -526,9 +526,20 @@ anrc = gpd.read_file("data/raw/tl_2024_02_anrc.zip")
 
 LEVELS = ["affiliation", "lang_group", "an_level", "aian_level", "ancsa_region"]
 REGION_CULTURES = {
-    "Arctic Slope": {"Inupiaq-Yupik"},
-    "Doyon": {"Athabascan", "Inupiaq-Yupik"},
-    # ... one entry per region; check names with sorted(result["ancsa_region"].unique())
+    REGION_CULTURES = {
+    "Ahtna":          {"Athabascan"},
+    "Aleut":          {"Aleut"},
+    "Arctic Slope":   {"Inupiaq-Yupik"},
+    "Bering Straits": {"Inupiaq-Yupik"},                       # Inupiaq, Central Yupik, Siberian Yupik
+    "Bristol Bay":    {"Inupiaq-Yupik", "Athabascan"},         # Yup'ik, Sugpiaq/Alutiiq, Dena'ina (BBNC)
+    "Calista":        {"Inupiaq-Yupik", "Athabascan"},         # Yup'ik, Cup'ik, Athabascan (Calista)
+    "Chugach":        {"Inupiaq-Yupik", "Eyak", "Tlingit"},    # Alutiiq, Eyak, Tlingit
+    "Cook Inlet":     {"Athabascan"},                          # see note below
+    "Doyon":          {"Athabascan", "Inupiaq-Yupik"},         # 10 Athabascan + 1 Inupiaq language (Doyon)
+    "Koniag":         {"Inupiaq-Yupik"},                       # Sugpiaq/Alutiiq
+    "NANA":           {"Inupiaq-Yupik"},                       # Inupiaq
+    "Sealaska":       {"Tlingit", "Haida", "Tsimshian"},       # Sealaska's own description
+}
 }
 
 all_metrics, log_rows = [], []
