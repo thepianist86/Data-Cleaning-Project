@@ -1,0 +1,14 @@
+# generated data
+output/
+results/*_assigned.csv
+data/raw/
+
+# secrets
+.env
+
+# large binaries
+*.jar
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
