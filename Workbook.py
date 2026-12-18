@@ -57,7 +57,7 @@ def clean_api(rows,run):
 # In[3]:
 
 
-def tribe_assign(patients, distribution, tribe_to_lang, seed):
+def tribe_assign(patients, distribution, tribe_to_lang, anrc, statewide, seed):
     categories = distribution.columns
     rng = np.random.default_rng(seed)
     patients = patients.copy()
@@ -66,7 +66,12 @@ def tribe_assign(patients, distribution, tribe_to_lang, seed):
 
     groups = patients[native].groupby("COUNTY").groups
     for county, idx in sorted(groups.items()):
-        p = distribution.loc[county, categories].to_numpy(dtype=float)
+        if county in distribution.index:
+            p = distribution.loc[county, categories].to_numpy(dtype=float)
+            
+        else:
+            p = statewide[categories].to_numpy(dtype=float)
+            print(f"Fallback (not in shares): {county}, {len(idx)} patients")
         patients.loc[idx, "affiliation"] = rng.choice(categories, size=len(idx), p=p)
     patients.loc[native, "lang_group"] = patients.loc[native, "affiliation"].map(tribe_to_lang)
     patients.loc[~native, ["affiliation", "lang_group"]] = "not applicable"
@@ -78,7 +83,7 @@ def tribe_assign(patients, distribution, tribe_to_lang, seed):
     nat_mask = patients["RACE"] == "native"
     nat = patients.loc[nat_mask]
 
-    anrc = gpd.read_file("data/raw/tl_2024_02_anrc.zip")
+    
     pts = gpd.GeoDataFrame(
         nat,
         geometry=gpd.points_from_xy(nat["LON"], nat["LAT"]),
@@ -205,19 +210,32 @@ mask = pop_df["POPGROUP_LABEL"].str.contains("Total population|Alaska Native|Ame
 native_groups = pop_df.loc[mask, ["POPGROUP", "POPGROUP_LABEL"]].drop_duplicates().sort_values("POPGROUP")
 
 
-# In[11]:
+# # In[11]:
 
 
-totals = (pop_df[pop_df["POPGROUP"].isin(native_groups["POPGROUP"])]
-          .pivot(index=["county", "NAME"], columns="POPGROUP_LABEL", values="T01001_001N")
-          .reset_index())
+# totals = (pop_df[pop_df["POPGROUP"].isin(native_groups["POPGROUP"])]
+#           .pivot(index=["county", "NAME"], columns="POPGROUP_LABEL", values="T01001_001N")
+#           .reset_index())
 
+# totals = pd.merge(totals,pop_df[["county","P1_001N"]], on = 'county')
+
+# totals = totals.rename(columns = {"P1_001N":"County_total"})
+
+aian_wide = (pop_df[pop_df["POPGROUP"].isin(native_groups["POPGROUP"])]
+             .pivot(index=["county", "NAME"], columns="POPGROUP_LABEL", values="T01001_001N")
+             .reset_index())
+
+totals = (countytot_df[["county", "NAME", "P1_001N"]]
+          .rename(columns={"P1_001N": "County_total"})
+          .merge(aian_wide.drop(columns="NAME"), on="county", how="left")
+          .fillna(0))
+
+assert set(aian_wide["county"]) <= set(totals["county"])
 
 # In[12]:
 
 
-totals = pd.merge(totals,countytot_df[["county","P1_001N"]], on = 'county')
-totals = totals.rename(columns = {"P1_001N":"County_total"})
+
 
 
 # In[13]:
@@ -504,6 +522,7 @@ if missing_keys:
 
 # In[21]:
 
+anrc = gpd.read_file("data/raw/tl_2024_02_anrc.zip")
 
 LEVELS = ["affiliation", "lang_group", "an_level", "aian_level", "ancsa_region"]
 REGION_CULTURES = {
@@ -516,7 +535,7 @@ all_metrics, log_rows = [], []
 for run_dir in sorted(Path("output").glob("p*_s*")):
     size, seed = (int(x[1:]) for x in run_dir.name.split("_"))
     patients = pd.read_csv(run_dir / "csv" / "patients.csv")
-    result = tribe_assign(patients, shares, tribe_langs, seed)
+    result = tribe_assign(patients, shares, tribe_langs, anrc, statewide, seed)
     keep = ["Id", "COUNTY", "RACE", "affiliation", "lang_group", "ancsa_region"]
     result[keep].to_csv(f"results/{run_dir.name}_assigned.csv", index=False)
 
