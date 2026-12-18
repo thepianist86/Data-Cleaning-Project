@@ -147,13 +147,13 @@ def compute_metrics(nat, size, seed, thresholds=(11, 20)):
                      "metric": name, "value": mask.mean()})
     return rows
 
-def mismatch(nat):
-    single = nat[~nat["lang_group"].isin(["Unknown", "not Alaska Native"])
-                 & ~nat["lang_group"].str.startswith("Multiple")
-                 & nat["ancsa_region"].isin(REGION_CULTURES)]
-    match = [lg in REGION_CULTURES[r] for lg, r in zip(single["lang_group"], single["ancsa_region"])]
-    single = single.assign(match=match)
-    return single.groupby("ancsa_region")["match"].agg(["size", "mean"])
+def mismatch(nat, region_cultures):
+    lg = nat["lang_group"]
+    single = nat[~lg.isin(["Unknown", "not Alaska Native"])
+                 & ~lg.str.startswith("Multiple")
+                 & nat["ancsa_region"].isin(region_cultures)]
+    match = [g in region_cultures[r] for g, r in zip(single["lang_group"], single["ancsa_region"])]
+    return single.assign(match=match).groupby("ancsa_region")["match"].agg(["size", "mean"])
 
 
 # In[5]:
@@ -539,7 +539,10 @@ REGION_CULTURES = {
     "NANA":           {"Inupiaq-Yupik"},                       # Inupiaq
     "Sealaska":       {"Tlingit", "Haida", "Tsimshian"},       # Sealaska's own description
 }
-}
+
+CULTURES_LAND = REGION_CULTURES                    # Cook Inlet = {"Athabascan"}
+CULTURES_MIX = {**REGION_CULTURES,
+                "Cook Inlet": {"Athabascan", "Tlingit", "Haida", "Tsimshian", "Inupiaq-Yupik", "Aleut"}}
 
 all_metrics, log_rows = [], []
 for run_dir in sorted(Path("output").glob("p*_s*")):
@@ -551,7 +554,9 @@ for run_dir in sorted(Path("output").glob("p*_s*")):
 
     nat = add_levels(result)
     all_metrics += compute_metrics(nat, size, seed)
-    mm = mismatch(nat).reset_index().assign(size=size, seed=seed)
+    mm = pd.concat([
+        mismatch(nat, CULTURES_LAND).reset_index().assign(definition="culture of the land"),
+        mismatch(nat, CULTURES_MIX).reset_index().assign(definition="current population mix"),]).assign(size=size, seed=seed)   
     mm.to_csv(f"results/{run_dir.name}_mismatch.csv", index=False)
     log_rows.append({"size": size, "seed": seed, "n_native": len(nat)})
 
